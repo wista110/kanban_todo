@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show Icons; // アイコンだけMaterialから拝借
+import 'package:flutter/material.dart' show Icons, Material, MaterialType;
 
 // -------------------------------
 // タスクの状態（4分類）をenumで定義
@@ -173,12 +173,27 @@ class _KanbanHomePageState extends State<KanbanHomePage> {
                                   final task = list[index];
                                   return LongPressDraggable<Task>(
                                     data: task,
-                                    feedback: _TaskCard(task: task, dragging: true),
+                                    dragAnchorStrategy: pointerDragAnchorStrategy, // 指の直下にフィードバックを出す
+                                    axis: Axis.horizontal,                         // 横方向だけ動かす（カラム間DnD向け）
+                                    delay: const Duration(milliseconds: 150),      // 長押し待ちを短く（好みに応じて）
+
+                                    feedback: Material(
+                                      type: MaterialType.transparency, // Overlay上で表示するので包んでおくと無難
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 320),
+                                        child: _TaskCard(task: task, dragging: true),
+                                      ),
+                                    ),
                                     childWhenDragging: Opacity(
                                       opacity: 0.3,
                                       child: _TaskCard(task: task),
                                     ),
                                     child: _TaskCard(task: task),
+
+                                    // デバッグ用（一旦入れて挙動を見る）
+                                    onDragStarted: () => debugPrint('drag started: ${task.id}'),
+                                    onDragUpdate: (d) => debugPrint('drag update: ${d.globalPosition}'),
+                                    onDragEnd: (d) => debugPrint('drag end: ${d.velocity}'),
                                   );
                                 },
                               ),
